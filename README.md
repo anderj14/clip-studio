@@ -10,6 +10,10 @@ Zero monthly subscriptions. Zero cloud uploads. Zero paid AI API keys required.
 ![Local First](https://img.shields.io/badge/100%25-Local%20First-22C55E)
 [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20this%20project-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/anndev)
 
+> ☕ **Support Clip Studio:** 100% free & MIT open-source. If it saved you $30+/month on clipping subscriptions, you can support ongoing development here:
+>
+> [![Support Clip Studio on Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/anndev)
+
 ---
 
 ## Screenshots

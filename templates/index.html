@@ -339,6 +339,18 @@
     }
     .btn.danger:hover { background: rgba(239, 68, 68, 0.24); }
     .btn.sm { padding: 6px 11px; font-size: 12px; }
+    .btn.kofi {
+      background: rgba(255, 94, 91, 0.14);
+      color: #ff9c9a;
+      border-color: rgba(255, 94, 91, 0.38);
+      text-decoration: none;
+    }
+    .btn.kofi:hover {
+      background: rgba(255, 94, 91, 0.26);
+      border-color: #ff5e5b;
+      color: #ffffff;
+      text-decoration: none;
+    }
 
     /* Badges */
     .badge {
@@ -500,6 +512,11 @@
           Publicación <span class="tab-count">{{ counts.uploaded }}</span>
         </button>
       </nav>
+
+      <a href="https://ko-fi.com/anndev" target="_blank" rel="noopener noreferrer"
+         class="btn sm kofi" title="Apoyar Clip Studio en Ko-fi">
+        ☕ Apoyar
+      </a>
     </div>
   </header>
 
