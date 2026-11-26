@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clip Studio — {{ profile.name }}</title>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #11141d;
+      --surface-2: #161b27;
+      --surface-3: #1d2333;
+      --border: #232a3d;
+      --border-strong: #323c56;
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --muted: #8893ab;
+      --accent: #f5b800;
+      --accent-hover: #dfa700;
+      --accent-soft: rgba(245, 184, 0, 0.12);
+      --indigo: #6366f1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 18% -10%, rgba(99, 102, 241, 0.08), transparent 45%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 185px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--text-soft);
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 11, 16, 0.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 28px;
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.4px;
+      color: var(--text);
+    }
+    .brand-title span { color: var(--accent); }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .profile-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-left: 14px;
+      border-left: 1px solid var(--border);
+    }
+    .profile-switcher select {
+      width: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .tab-btn.active {
+      background: var(--surface-3);
+      color: var(--text);
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+    .tab-count {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-soft);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tab-btn.active .tab-count {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 24px auto;
+      padding: 0 24px;
+    }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-sub {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 14px 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.1px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card h3 { margin: 0 0 10px 0; font-size: 14px; font-weight: 700; color: var(--text-soft); }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+    .grid-clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(370px, 1fr)); gap: 20px; }
+
+    /* Thumbnails */
+    .vid-card-top {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+    .vid-thumb {
+      width: 176px;
+      height: 100px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      background: #06070a;
+      flex-shrink: 0;
+    }
+    .thumb-portrait {
+      width: 54px;
+      height: 96px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      background: #06070a;
+      display: block;
+      transition: transform 0.15s ease;
+    }
+    .thumb-portrait:hover { transform: scale(1.06); }
+    .thumb-placeholder {
+      width: 54px;
+      height: 96px;
+      border-radius: 8px;
+      border: 1px dashed var(--border-strong);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Forms */
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 120px; }
+    .field.sm { flex: 0 0 112px; min-width: 92px; }
+    .field.md { flex: 0 0 185px; min-width: 155px; }
+    label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+
+    input[type="text"], input[type="number"], input[type="url"], input[type="datetime-local"], select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      width: 100%;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 60px; }
+
+    .check-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-soft);
+      cursor: pointer;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+    /* Buttons */
+    .btn {
+      background: var(--surface-3);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #262e42; border-color: #465274; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--accent);
+      color: #0b0d12;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .btn.danger:hover { background: rgba(239, 68, 68, 0.24); }
+    .btn.sm { padding: 6px 11px; font-size: 12px; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.12); color: #86efac; border-color: rgba(34, 197, 94, 0.3); }
+    .badge.warn { background: var(--accent-soft); color: var(--accent); border-color: rgba(245, 184, 0, 0.32); }
+    .badge.err { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .badge.cyan { background: rgba(56, 189, 248, 0.12); color: var(--cyan); border-color: rgba(56, 189, 248, 0.3); }
+
+    .progress-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 7px;
+      overflow: hidden;
+      margin: 8px 0 4px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--indigo));
+      border-radius: 999px;
+    }
+
+    .clip-video-box {
+      background: #050608;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 9 / 16;
+      max-height: 410px;
+      margin: 0 auto 14px auto;
+      border: 1px solid var(--border-strong);
+    }
+    .clip-video-box video { width: 100%; height: 100%; object-fit: contain; }
+
+    .grid-img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      cursor: zoom-in;
+    }
+
+    .toast { padding: 10px 14px; border-radius: 9px; font-size: 13px; margin-top: 10px; }
+    .toast.ok { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac; }
+    .toast.err { background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+
+    /* Live Console Dock */
+    .job-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(13, 16, 24, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-strong);
+      padding: 10px 24px;
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.55);
+    }
+    .job-dock.running { border-top: 2px solid var(--accent); }
+    .job-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 1320px;
+      margin: 0 auto;
+      font-size: 13px;
+    }
+    .job-logs {
+      max-width: 1320px;
+      margin: 8px auto 0 auto;
+      background: #07090e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      max-height: 112px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); }
+    .dot.running { background: var(--accent); box-shadow: 0 0 10px var(--accent); animation: pulse 1s infinite; }
+    .dot.ok { background: var(--green); }
+    .dot.error { background: var(--red); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.6px; font-weight: 600; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        {% if has_logo %}
+        <img src="{{ logo_url }}" alt="{{ profile.name }}" />
+        {% endif %}
+        <div>
+          <div class="brand-title">CLIP<span>STUDIO</span></div>
+          <div class="brand-sub">{{ profile.name }} · {{ profile.preset|upper }} · {{ profile.lang|upper }}</div>
+        </div>
+
+        <form method="post" action="/profiles/switch" class="profile-switcher">
+          <select name="profile_id" onchange="this.form.submit()" aria-label="Cambiar canal">
+            {% for p in all_profiles %}
+            <option value="{{ p.id }}" {% if p.id == profile.id %}selected{% endif %}>
+              {{ p.name }} ({{ p.preset }} · {{ p.lang|upper }})
+            </option>
+            {% endfor %}
+          </select>
+          <button type="button" class="btn sm" onclick="const m=document.getElementById('new-profile-box'); m.style.display=m.style.display==='none'?'block':'none';">
+            + Nuevo canal
+          </button>
+        </form>
+      </div>
+
+      <nav class="tabs" id="main-tabs">
+        <button class="tab-btn {% if active_tab == 'videos' %}active{% endif %}"
+                data-tab="videos"
+                hx-get="/partials/videos" hx-target="#workspace" hx-swap="innerHTML"
+                onclick="setActiveTab(this, '/partials/videos')">
+          Biblioteca <span class="tab-count">{{ counts.videos }}</span>
+        </button>
+        <button class="tab-btn {% if active_tab == 'candidates' %}active{% endif %}"
+                data-tab="candidates"
+                hx-get="/partials/candidates" hx-target="#workspace" hx-swap="innerHTML"
+                onclick="setActiveTab(this, '/partials/candidates')">
+          Candidatos <span class="tab-count">{{ counts.candidates }}</span>
+        </button>
+        <button class="tab-btn {% if active_tab == 'clips' %}active{% endif %}"
+                data-tab="clips"
+                hx-get="/partials/clips" hx-target="#workspace" hx-swap="innerHTML"
+                onclick="setActiveTab(this, '/partials/clips')">
+          Clips &amp; Editor <span class="tab-count">{{ counts.clips }}</span>
+        </button>
+        <button class="tab-btn {% if active_tab == 'youtube' %}active{% endif %}"
+                data-tab="youtube"
+                hx-get="/partials/youtube" hx-target="#workspace" hx-swap="innerHTML"
+                onclick="setActiveTab(this, '/partials/youtube')">
+          Publicación <span class="tab-count">{{ counts.uploaded }}</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-strip">
+      <div class="kpi">
+        <span class="kpi-label">Canal Activo</span>
+        <span class="kpi-val" style="font-size:18px;">{{ profile.name }}</span>
+        <span class="kpi-sub">Preset {{ profile.preset }} · Idioma {{ profile.lang|upper }}</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Videos Fuente</span>
+        <span class="kpi-val">{{ counts.videos }}</span>
+        <span class="kpi-sub">Carpeta <code>{{ profile.videos_dir }}/</code></span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Clips en Edición</span>
+        <span class="kpi-val">{{ counts.clips }}</span>
+        <span class="kpi-sub">Carpeta <code>{{ profile.clips_dir }}/</code></span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Publicados (YT + IG)</span>
+        <span class="kpi-val" style="color:var(--accent);">{{ counts.uploaded }}</span>
+        <span class="kpi-sub">
+          {% if ap_enabled %}
+            <span class="badge ok">Auto-Piloto ON</span>
+          {% else %}
+            Historial sin duplicados
+          {% endif %}
+        </span>
+      </div>
+    </section>
+
+    <div id="new-profile-box" class="card" style="display:none;border-color:var(--accent);">
+      <h2>Crear nuevo canal o línea de contenido</h2>
+      <form method="post" action="/profiles/create" class="row">
+        <div class="field md">
+          <label>Nombre del canal</label>
+          <input type="text" name="name" placeholder="Ej: Alofoke Clips RD" required />
+        </div>
+        <div class="field md">
+          <label>Tema / Programa / Juego</label>
+          <input type="text" name="topic" placeholder="Ej: La Casa de Alofoke 3" />
+        </div>
+        <div class="field sm">
+          <label>Preset</label>
+          <select name="preset">
+            <option value="reality" selected>Reality / Directo</option>
+            <option value="podcast">Podcast / Entrevista</option>
+            <option value="gaming">Gaming</option>
+          </select>
+        </div>
+        <div class="field sm">
+          <label>Idioma</label>
+          <select name="lang">
+            <option value="es" selected>Español (ES)</option>
+            <option value="en">Inglés (EN)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn primary">Crear y activar</button>
+      </form>
+    </div>
+
+    <div id="workspace"
+         hx-get="/partials/{{ active_tab }}"
+         hx-trigger="load, jobFinished from:body"
+         hx-swap="innerHTML">
+      <div class="card muted">Cargando espacio de trabajo...</div>
+    </div>
+  </main>
+
+  <div id="job-panel">
+    {% include "partials/job_bar.html" %}
+  </div>
+
+  <script>
+    function setActiveTab(btn, url) {
+      document.querySelectorAll("#main-tabs .tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const ws = document.getElementById("workspace");
+      ws.setAttribute("hx-get", url);
+      htmx.process(ws);
+    }
+    document.body.addEventListener("htmx:afterSwap", function () {
+      const logBox = document.getElementById("job-logs-box");
+      if (logBox) logBox.scrollTop = logBox.scrollHeight;
+    });
+  </script>
+</body>
+</html>

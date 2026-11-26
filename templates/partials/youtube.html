@@ -1,0 +1,459 @@
+<div class="card" style="padding:14px 20px;border-color:var(--border-strong);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+  <div>
+    <strong style="font-size:15px;">Canal de publicación: {{ profile.name }}</strong>
+    <span class="muted" style="margin-left:10px;">Clips: <code>{{ profile.clips_dir }}/</code> · YouTube: <code>{{ profile.youtube_token }}</code> · Instagram: <code>{{ profile.instagram_config }}</code></span>
+  </div>
+  <span class="badge warn">{{ profile.preset|upper }} · {{ profile.lang|upper }}</span>
+</div>
+
+<!-- ================= AUTO-PILOTO & COLA INTELIGENTE ================= -->
+<div class="card" style="border-color:{% if ap.cfg.enabled %}rgba(34, 197, 94, 0.45){% else %}var(--border-strong){% endif %};">
+  <h2>
+    <span>Auto-Piloto &amp; Cola Inteligente</span>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      {% if ap.cfg.enabled %}
+        <span class="badge ok">AUTO-PILOTO ACTIVO</span>
+      {% else %}
+        <span class="badge warn">AUTO-PILOTO PAUSADO</span>
+      {% endif %}
+      <button type="button"
+              class="btn sm {% if ap.cfg.enabled %}danger{% else %}primary{% endif %}"
+              hx-post="/actions/autopilot/toggle"
+              hx-target="#workspace"
+              hx-swap="innerHTML">
+        {% if ap.cfg.enabled %}Pausar Auto-Piloto{% else %}Activar Auto-Piloto{% endif %}
+      </button>
+    </div>
+  </h2>
+
+  <p class="muted" style="margin-top:0;margin-bottom:14px;">
+    Vigila los clips generados en <code>{{ profile.clips_dir }}/</code> y programa lotes en YouTube encadenando automáticamente el siguiente horario libre (sin solapar con videos ya programados). En Instagram publica de 1 en 1 respetando tu espaciado.
+  </p>
+
+  <div class="grid-2" style="margin-bottom:16px;">
+    <div class="card-sub">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>Cola YouTube Shorts</strong>
+        {% if ap.yt_ready %}
+          <span class="badge ok">Lote listo ({{ ap.yt_batch_count }})</span>
+        {% else %}
+          <span class="badge">{{ ap.pending_yt_count }} / {{ ap.cfg.yt_batch_size }} clips</span>
+        {% endif %}
+      </div>
+      {% set yt_pct = [100, ((ap.pending_yt_count * 100) // (ap.cfg.yt_batch_size or 1))]|min %}
+      <div class="progress-wrap"><div class="progress-bar" style="width:{{ yt_pct }}%;"></div></div>
+      <div class="muted" style="font-size:12px;margin-top:8px;">
+        <div>Último programado: <b>{{ ap.yt_last_scheduled_local }}</b></div>
+        <div>Próximo horario libre: <b style="color:var(--accent);">{{ ap.yt_next_slot_local }}</b> (cada {{ ap.cfg.yt_every }})</div>
+        {% if ap.yt_slots_local|length > 1 %}
+        <div style="margin-top:3px;">Siguientes slots: <code>{{ ap.yt_slots_local|join(' · ') }}</code></div>
+        {% endif %}
+        <div style="margin-top:4px;">Cuota 24h: <b>{{ ap.yt_uploads_24h }}/{{ ap.cfg.yt_daily_limit }}</b> · {{ ap.yt_reason }}</div>
+      </div>
+    </div>
+
+    <div class="card-sub">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>Cola Instagram Reels (espaciado)</strong>
+        {% if ap.ig_ready %}
+          <span class="badge ok">Listo (1 Reel)</span>
+        {% else %}
+          <span class="badge">{{ ap.pending_ig_count }} pendientes</span>
+        {% endif %}
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:8px;">
+        <div>Ritmo: <b>1 Reel cada {{ ap.cfg.ig_every_hours }}h</b> (publicación directa sin ráfagas)</div>
+        <div>Próximo envío elegible: <b style="color:var(--cyan);">{{ ap.ig_next_eligible_local }}</b></div>
+        <div style="margin-top:4px;">Cuota 24h: <b>{{ ap.ig_uploads_24h }}/{{ ap.cfg.ig_daily_limit }}</b> · {{ ap.ig_reason }}</div>
+        {% if ap.cfg.quiet_start and ap.cfg.quiet_end %}
+        <div style="margin-top:3px;">Horario de descanso: <code>{{ ap.cfg.quiet_start }} - {{ ap.cfg.quiet_end }}</code></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <form hx-post="/actions/autopilot/config" hx-target="#ap-save-status" hx-swap="innerHTML">
+    <div class="row" style="margin-bottom:12px;">
+      <label class="check-inline">
+        <input type="checkbox" name="enabled" value="1" {% if ap.cfg.enabled %}checked{% endif %} />
+        Auto-Piloto activo
+      </label>
+      <label class="check-inline">
+        <input type="checkbox" name="yt_enabled" value="1" {% if ap.cfg.yt_enabled %}checked{% endif %} />
+        Auto YouTube
+      </label>
+      <label class="check-inline">
+        <input type="checkbox" name="ig_enabled" value="1" {% if ap.cfg.ig_enabled %}checked{% endif %} />
+        Auto Instagram (espaciado)
+      </label>
+    </div>
+
+    <div class="row" style="margin-bottom:14px;">
+      <div class="field sm">
+        <label>Lote YT (clips)</label>
+        <input type="number" name="yt_batch_size" value="{{ ap.cfg.yt_batch_size }}" min="1" max="50" />
+      </div>
+      <div class="field sm">
+        <label>Intervalo YT</label>
+        <select name="yt_every">
+          {% for opt in ["1h", "2h", "3h", "4h", "6h", "8h", "12h", "24h"] %}
+          <option value="{{ opt }}" {% if ap.cfg.yt_every == opt %}selected{% endif %}>Cada {{ opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field sm">
+        <label>Máx YT / 24h</label>
+        <input type="number" name="yt_daily_limit" value="{{ ap.cfg.yt_daily_limit }}" min="1" max="100" />
+      </div>
+      <div class="field md">
+        <label>Categoría YT</label>
+        <select name="yt_category">
+          <option value="20" {% if ap.cfg.yt_category == "20" %}selected{% endif %}>20 · Gaming</option>
+          <option value="24" {% if ap.cfg.yt_category == "24" %}selected{% endif %}>24 · Entretenimiento</option>
+          <option value="22" {% if ap.cfg.yt_category == "22" %}selected{% endif %}>22 · Personas y blogs</option>
+          <option value="23" {% if ap.cfg.yt_category == "23" %}selected{% endif %}>23 · Comedia</option>
+        </select>
+      </div>
+      <div class="field sm">
+        <label>IG cada (h)</label>
+        <input type="number" name="ig_every_hours" value="{{ ap.cfg.ig_every_hours }}" step="0.5" min="0.5" max="48" />
+      </div>
+      <div class="field sm">
+        <label>Máx IG / 24h</label>
+        <input type="number" name="ig_daily_limit" value="{{ ap.cfg.ig_daily_limit }}" min="1" max="30" />
+      </div>
+      <div class="field sm">
+        <label>Descanso ini</label>
+        <input type="text" name="quiet_start" value="{{ ap.cfg.quiet_start }}" placeholder="01:00" />
+      </div>
+      <div class="field sm">
+        <label>Descanso fin</label>
+        <input type="text" name="quiet_end" value="{{ ap.cfg.quiet_end }}" placeholder="07:00" />
+      </div>
+    </div>
+
+    <div class="row">
+      <button type="submit" class="btn">Guardar reglas</button>
+      <button type="button" class="btn primary"
+              hx-post="/actions/autopilot/run"
+              hx-vals='{"force_batch":"1","platform":"auto"}'
+              hx-target="#job-panel"
+              hx-swap="innerHTML"
+              {% if not pending and not pending_ig %}disabled{% endif %}>
+        Ejecutar cola ahora
+      </button>
+      <button type="button" class="btn"
+              hx-post="/actions/autopilot/run"
+              hx-vals='{"force_batch":"1","dry_run":"1","platform":"auto"}'
+              hx-target="#job-panel"
+              hx-swap="innerHTML"
+              {% if not pending and not pending_ig %}disabled{% endif %}>
+        Simular Auto-Piloto (Dry-Run)
+      </button>
+      <span id="ap-save-status"></span>
+    </div>
+  </form>
+
+  {% if ap.state and ap.state.log %}
+  <details style="margin-top:14px;">
+    <summary class="muted" style="cursor:pointer;">Historial reciente del Auto-Piloto ({{ ap.state.log|length }} eventos · último: {{ ap.state.last_run_at }})</summary>
+    <table style="margin-top:8px;">
+      <thead><tr><th>Hora</th><th>Red</th><th>Resultado</th><th>Detalle</th></tr></thead>
+      <tbody>
+        {% for ev in ap.state.log[:8] %}
+        <tr>
+          <td class="muted">{{ ev.at_local }}</td>
+          <td><code>{{ ev.platform|upper }}</code></td>
+          <td>{% if ev.ok %}<span class="badge ok">OK</span>{% else %}<span class="badge err">ERROR</span>{% endif %}</td>
+          <td>{{ ev.detail }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</div>
+
+<!-- ================= YOUTUBE SHORTS ================= -->
+<div class="card">
+  <h2>
+    <span>YouTube Shorts</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      {% if has_secret %}
+        <span class="badge ok">OAuth configurado</span>
+      {% else %}
+        <span class="badge err">Falta client_secret.json</span>
+      {% endif %}
+      {% if has_token %}
+        <span class="badge ok">Canal conectado</span>
+      {% else %}
+        <span class="badge warn">Requiere inicio de sesión</span>
+      {% endif %}
+    </div>
+  </h2>
+
+  <p class="muted" style="margin-top:0;">
+    Pendientes por subir: <b>{{ pending|length }}</b> · Publicados: <b>{{ uploaded_rows|length }}</b> · Próximo horario libre calculado: <b style="color:var(--accent);">{{ ap.yt_next_slot_local }}</b>.
+  </p>
+
+  <form hx-post="/actions/upload" hx-target="#job-panel" hx-swap="innerHTML">
+    <div class="row" style="margin-bottom:14px;">
+      <div class="field md">
+        <label>Estrategia</label>
+        <select name="mode">
+          <option value="auto_slot" selected>Auto-slot (sin solapar)</option>
+          <option value="schedule">Programar fecha exacta</option>
+          <option value="now">Publicar ahora</option>
+        </select>
+      </div>
+      <div class="field md">
+        <label>Inicio (si eliges fecha exacta)</label>
+        <input type="datetime-local" name="schedule_at" value="{{ default_schedule }}" />
+      </div>
+      <div class="field sm">
+        <label>Intervalo</label>
+        <select name="every">
+          {% for opt in ["1h", "2h", "3h", "4h", "6h", "8h", "12h", "24h"] %}
+          <option value="{{ opt }}" {% if ap.cfg.yt_every == opt %}selected{% endif %}>Cada {{ opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field sm">
+        <label>Visibilidad</label>
+        <select name="privacy">
+          <option value="public" selected>Público</option>
+          <option value="unlisted">Oculto</option>
+          <option value="private">Privado</option>
+        </select>
+      </div>
+      <div class="field sm">
+        <label>Límite</label>
+        <input type="number" name="limit" value="{{ ap.cfg.yt_batch_size }}" min="1" max="50" />
+      </div>
+    </div>
+
+    <div class="row">
+      <button type="submit" class="btn primary" {% if not pending %}disabled{% endif %}>
+        Subir / Programar YouTube ({{ pending|length }})
+      </button>
+      <button type="submit" name="dry_run" value="1" class="btn" {% if not pending %}disabled{% endif %}>
+        Simular (Dry-Run)
+      </button>
+      <button type="button" class="btn"
+              hx-post="/actions/auth/youtube"
+              hx-target="#job-panel"
+              hx-swap="innerHTML">
+        {% if has_token %}Cambiar cuenta YouTube{% else %}Conectar cuenta YouTube{% endif %}
+      </button>
+    </div>
+  </form>
+
+  {% if pending %}
+  <div style="margin-top:18px;">
+    <h3>Cola pendiente para YouTube Shorts ({{ pending|length }})</h3>
+    <table>
+      <thead>
+        <tr><th style="width:74px;">Carátula</th><th>Título y Gancho</th><th>Archivo</th><th>Tamaño</th></tr>
+      </thead>
+      <tbody>
+        {% for c in pending %}
+        <tr>
+          <td>
+            <a href="{{ c.media_url }}" target="_blank" title="Ver clip completo">
+              <img src="{{ c.thumb_url }}" alt="{{ c.clip }}" class="thumb-portrait" loading="lazy" />
+            </a>
+          </td>
+          <td>
+            <div style="font-weight:600;margin-bottom:4px;">{{ c.titulo }}</div>
+            <span class="badge warn">{{ c.hook }}</span>
+          </td>
+          <td><code>{{ c.clip }}</code></td>
+          <td class="muted">{{ c.size_mb }} MB</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if uploaded_rows %}
+  <div style="margin-top:18px;">
+    <h3>Publicados en YouTube ({{ uploaded_rows|length }})</h3>
+    <table>
+      <thead>
+        <tr><th style="width:74px;">Carátula</th><th>Título</th><th>Estado</th><th>Enlace</th></tr>
+      </thead>
+      <tbody>
+        {% for u in uploaded_rows %}
+        <tr>
+          <td>
+            {% if u.thumb_url %}
+              <a href="{{ u.url }}" target="_blank">
+                <img src="{{ u.thumb_url }}" alt="{{ u.clip }}" class="thumb-portrait" loading="lazy" />
+              </a>
+            {% else %}
+              <div class="thumb-placeholder">Sin vista</div>
+            {% endif %}
+          </td>
+          <td>
+            <div style="font-weight:600;margin-bottom:3px;">{{ u.title }}</div>
+            <div class="muted" style="font-size:11.5px;"><code>{{ u.clip }}</code></div>
+          </td>
+          <td>
+            {% if u.publishAt %}
+              <span class="badge warn">Programado · {{ u.publishAt }}</span>
+            {% else %}
+              <span class="badge ok">{{ u.privacy|upper }}</span>
+            {% endif %}
+          </td>
+          <td><a href="{{ u.url }}" target="_blank" class="btn sm">Ver Short ↗</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ================= INSTAGRAM REELS ================= -->
+<div class="card">
+  <h2>
+    <span>Instagram Reels</span>
+    <div>
+      {% if has_ig_cfg %}
+        <span class="badge ok">Cuenta conectada</span>
+      {% else %}
+        <span class="badge warn">Pendiente de configurar</span>
+      {% endif %}
+    </div>
+  </h2>
+
+  <p class="muted" style="margin-top:0;">
+    Pendientes: <b>{{ pending_ig|length }}</b> · Publicados: <b>{{ ig_rows|length }}</b> · Publicación directa vía Meta Graph API (`rupload`).
+  </p>
+
+  <details {% if not has_ig_cfg %}open{% endif %} style="margin-bottom:14px;">
+    <summary class="muted" style="cursor:pointer;margin-bottom:10px;">Credenciales de Instagram para <b>{{ profile.name }}</b> (<code>{{ profile.instagram_config }}</code>)</summary>
+    <form class="row" hx-post="/actions/config/instagram" hx-target="#ig-cfg-status" hx-swap="innerHTML">
+      <div class="field md">
+        <label>Instagram User ID</label>
+        <input type="text" name="ig_user_id" value="{{ ig_user_id }}" placeholder="178414... o me" required />
+      </div>
+      <div class="field" style="min-width:260px;">
+        <label>Meta Access Token</label>
+        <input type="text" name="access_token" placeholder="IGAA... o EAA..." required />
+      </div>
+      <button type="submit" class="btn">Guardar</button>
+      <span id="ig-cfg-status"></span>
+    </form>
+  </details>
+
+  <form class="row" hx-post="/actions/upload/instagram" hx-target="#job-panel" hx-swap="innerHTML">
+    <div class="field sm">
+      <label>Límite</label>
+      <input type="number" name="limit" value="3" min="1" max="10" />
+    </div>
+    <div class="field sm">
+      <label>Pausa (seg)</label>
+      <input type="number" name="delay" value="15" min="0" max="120" />
+    </div>
+    <button type="submit" class="btn primary" {% if not pending_ig %}disabled{% endif %}>
+      Publicar en Instagram Reels ({{ pending_ig|length }})
+    </button>
+    <button type="submit" name="dry_run" value="1" class="btn" {% if not pending_ig %}disabled{% endif %}>
+      Simular (Dry-Run)
+    </button>
+  </form>
+
+  {% if pending_ig %}
+  <div style="margin-top:18px;">
+    <h3>Cola pendiente para Instagram Reels ({{ pending_ig|length }})</h3>
+    <table>
+      <thead>
+        <tr><th style="width:74px;">Carátula</th><th>Título y Gancho</th><th>Archivo</th><th>Tamaño</th></tr>
+      </thead>
+      <tbody>
+        {% for c in pending_ig %}
+        <tr>
+          <td>
+            <a href="{{ c.media_url }}" target="_blank">
+              <img src="{{ c.thumb_url }}" alt="{{ c.clip }}" class="thumb-portrait" loading="lazy" />
+            </a>
+          </td>
+          <td>
+            <div style="font-weight:600;margin-bottom:4px;">{{ c.titulo }}</div>
+            <span class="badge warn">{{ c.hook }}</span>
+          </td>
+          <td><code>{{ c.clip }}</code></td>
+          <td class="muted">{{ c.size_mb }} MB</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if ig_rows %}
+  <div style="margin-top:18px;">
+    <h3>Publicados en Instagram ({{ ig_rows|length }})</h3>
+    <table>
+      <thead>
+        <tr><th style="width:74px;">Carátula</th><th>Título</th><th>Enlace</th></tr>
+      </thead>
+      <tbody>
+        {% for u in ig_rows %}
+        <tr>
+          <td>
+            {% if u.thumb_url %}
+              <a href="{{ u.url }}" target="_blank">
+                <img src="{{ u.thumb_url }}" alt="{{ u.clip }}" class="thumb-portrait" loading="lazy" />
+              </a>
+            {% else %}
+              <div class="thumb-placeholder">Sin vista</div>
+            {% endif %}
+          </td>
+          <td>
+            <div style="font-weight:600;margin-bottom:3px;">{{ u.title }}</div>
+            <div class="muted" style="font-size:11.5px;"><code>{{ u.clip }}</code></div>
+          </td>
+          <td><a href="{{ u.url }}" target="_blank" class="btn sm">Ver Reel ↗</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ================= TIKTOK (OPCIONAL / COLAPSADO) ================= -->
+<div class="card" style="padding:14px 20px;">
+  <details>
+    <summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);">
+      TikTok (opcional · copiar captions para TikTok Studio Web o API)
+    </summary>
+    <div style="margin-top:14px;">
+      {% if pending_tt %}
+      <table>
+        <thead><tr><th style="width:74px;">Carátula</th><th>Caption + Hashtags</th><th>Acción</th></tr></thead>
+        <tbody>
+          {% for c in pending_tt %}
+          <tr>
+            <td><img src="{{ c.thumb_url }}" alt="{{ c.clip }}" class="thumb-portrait" loading="lazy" /></td>
+            <td class="muted" style="font-size:12px;">{{ c.titulo }} {{ c.hashtags }} #fyp</td>
+            <td>
+              <button type="button" class="btn sm"
+                      data-caption="{{ c.titulo }}&#10;&#10;{{ c.descripcion }}&#10;&#10;{{ c.hashtags }} #fyp"
+                      onclick="navigator.clipboard.writeText(this.dataset.caption); this.textContent='Copiado ✓'; setTimeout(()=>this.textContent='Copiar', 1500);">
+                Copiar
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="muted">No hay clips pendientes.</p>
+      {% endif %}
+    </div>
+  </details>
+</div>

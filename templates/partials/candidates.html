@@ -1,0 +1,80 @@
+{% if not candidates %}
+<div class="card">
+  <h2>Sin candidatos generados</h2>
+  <p class="muted">Ve a la pestana <b>Videos</b> y haz clic en <b>Seguir (+ventana) → Candidatos</b> para generar las hojas de contacto y transcripciones con Whisper.</p>
+</div>
+{% else %}
+<div class="card">
+  <h2>
+    <span>Hojas de contacto visuales ({{ candidates|length }} candidatos · proximo clip #{{ "%02d"|format(next_n) }})</span>
+    <span class="badge warn">Objetivo: elegir ~{{ target_top }}</span>
+  </h2>
+  <p class="muted" style="margin-top:0;">
+    Puedes elegirlos tu mismo aqui abajo o decirle a <b>Antigravity</b>:
+    <code>evalua los candidatos en clips/candidates/candidates.json</code> y luego ir directo a <b>Clips &amp; Editor</b>.
+  </p>
+
+  {% for g in grids %}
+    <a href="{{ g.url }}" target="_blank" title="Abrir imagen completa">
+      <img src="{{ g.url }}" alt="{{ g.name }}" class="grid-img" />
+    </a>
+  {% endfor %}
+</div>
+
+<form hx-post="/actions/select-candidates" hx-target="#cand-feedback" hx-swap="innerHTML">
+  <div class="card">
+    <h2>
+      <span>Seleccionar ganadores y editar textos</span>
+      <button type="submit" class="btn primary">Guardar seleccionados en moments.json</button>
+    </h2>
+    <div id="cand-feedback"></div>
+
+    <div class="grid-2" style="margin-top:14px;">
+      {% for c in candidates %}
+      <div class="card" style="margin-bottom:0;background:var(--surface-2);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <label class="check-inline">
+            <input type="checkbox" name="pick" value="{{ c.id }}" />
+            <strong style="font-size:15px;">Candidato #{{ "%02d"|format(c.id) }}</strong>
+          </label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="badge cyan">{{ c.start|fmt_time }} → {{ c.end|fmt_time }}</span>
+            <span class="badge">Audio {{ c.score }}</span>
+            {% if c.whisper_score > 0 %}
+              <span class="badge warn">Whisper {{ c.whisper_score }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if c.whisper_text %}
+          <p class="muted" style="margin:0 0 10px 0;font-style:italic;">"{{ c.whisper_text }}"</p>
+        {% else %}
+          <p class="muted" style="margin:0 0 10px 0;">(sin dialogo detectado)</p>
+        {% endif %}
+
+        <div class="field" style="margin-bottom:8px;">
+          <label>Gancho arriba del video (--title)</label>
+          <input type="text" name="hook_{{ c.id }}" value="{{ c.hook }}" />
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <label>Titulo YouTube Shorts / Reels</label>
+          <input type="text" name="titulo_{{ c.id }}" value="{{ c.titulo }}" />
+        </div>
+        <div class="field" style="margin-bottom:8px;">
+          <label>Descripcion</label>
+          <textarea name="descripcion_{{ c.id }}">{{ c.descripcion }}</textarea>
+        </div>
+        <div class="field">
+          <label>Hashtags</label>
+          <input type="text" name="hashtags_{{ c.id }}" value="{{ c.hashtags }}" />
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="margin-top:16px;text-align:right;">
+      <button type="submit" class="btn primary">Guardar seleccionados en moments.json</button>
+    </div>
+  </div>
+</form>
+{% endif %}

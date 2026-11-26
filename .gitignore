@@ -1,0 +1,50 @@
+# =============================================================================
+# SECRETS, CREDENTIALS & OAUTH TOKENS (NEVER COMMIT!)
+# =============================================================================
+client_secret*.json
+*token*.json
+*secret*.json
+*credentials*.json
+instagram_config*.json
+tiktok_config*.json
+.env
+.env.*
+
+# =============================================================================
+# USER-SPECIFIC PROFILES, MEDIA & PERSONAL BRANDING
+# =============================================================================
+profiles.json
+branding/
+videos/
+videos_*/
+clips/
+clips_*/
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.m4v
+*.ts
+*.mp3
+*.wav
+
+# =============================================================================
+# ML MODEL WEIGHTS (auto-downloaded on first run)
+# =============================================================================
+*.pt
+*.onnx
+*.bin
+
+# =============================================================================
+# PYTHON, VENV & OS JUNK
+# =============================================================================
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.DS_Store
+Thumbs.db
+*.log

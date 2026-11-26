@@ -1,0 +1,65 @@
+{
+  "active": "gaming",
+  "profiles": {
+    "gaming": {
+      "id": "gaming",
+      "name": "Gaming Channel",
+      "preset": "gaming",
+      "topic": "GTA 6",
+      "default_hashtags": "#Gaming #GamingClips #Shorts #Reels",
+      "lang": "en",
+      "videos_dir": "videos",
+      "clips_dir": "clips",
+      "pre": 8,
+      "post": 7,
+      "framing": "follow",
+      "youtube_token": "youtube_token.json",
+      "instagram_config": "instagram_config.json",
+      "tiktok_config": "tiktok_config.json",
+      "tiktok_token": "tiktok_token.json",
+      "autopilot": {
+        "enabled": false,
+        "yt_enabled": true,
+        "yt_batch_size": 10,
+        "yt_every": "4h",
+        "yt_daily_limit": 10,
+        "yt_category": "20",
+        "ig_enabled": false,
+        "ig_every_hours": 4.0,
+        "ig_daily_limit": 6,
+        "quiet_start": "",
+        "quiet_end": ""
+      }
+    },
+    "podcast": {
+      "id": "podcast",
+      "name": "Podcast & Live Clips",
+      "preset": "reality",
+      "topic": "Live Show",
+      "default_hashtags": "#Podcast #Clips #Viral #Shorts #Reels",
+      "lang": "es",
+      "videos_dir": "videos_podcast",
+      "clips_dir": "clips_podcast",
+      "pre": 12,
+      "post": 20,
+      "framing": "follow",
+      "youtube_token": "youtube_token_podcast.json",
+      "instagram_config": "instagram_config_podcast.json",
+      "tiktok_config": "tiktok_config_podcast.json",
+      "tiktok_token": "tiktok_token_podcast.json",
+      "autopilot": {
+        "enabled": false,
+        "yt_enabled": true,
+        "yt_batch_size": 10,
+        "yt_every": "2h",
+        "yt_daily_limit": 10,
+        "yt_category": "24",
+        "ig_enabled": false,
+        "ig_every_hours": 2.0,
+        "ig_daily_limit": 8,
+        "quiet_start": "01:00",
+        "quiet_end": "07:00"
+      }
+    }
+  }
+}

@@ -1,0 +1,131 @@
+<div class="card">
+  <h2>
+    <span>Renderizador de Clips (<code>clips/moments.json</code>)</span>
+    <span class="badge">{{ clips|length }} clip(s)</span>
+  </h2>
+
+  <form class="row" hx-post="/actions/render" hx-target="#job-panel" hx-swap="innerHTML">
+    <div class="field md">
+      <label>Encuadre 9:16</label>
+      <select name="framing">
+        <option value="follow" selected>follow (YOLO sigue personaje)</option>
+        <option value="anchor">anchor (fijo en personaje)</option>
+        <option value="smart">smart (movimiento)</option>
+        <option value="blur">blur (horizontal + fondo blur)</option>
+      </select>
+    </div>
+    <div class="field sm">
+      <label>Gancho (seg)</label>
+      <input type="number" name="title_sec" value="3.5" min="0" step="0.5" title="0 = todo el clip" />
+    </div>
+    <div class="field sm">
+      <label>Estilo gancho</label>
+      <select name="title_style">
+        <option value="box" selected>Tarjeta</option>
+        <option value="clean">Solo texto</option>
+      </select>
+    </div>
+    <div class="field sm">
+      <label>Palabras/sub</label>
+      <input type="number" name="subs_words" value="3" min="1" max="6" />
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;padding-bottom:8px;">
+      <label class="check-inline"><input type="checkbox" name="subs" value="1" checked /> Subtitulos</label>
+      <label class="check-inline"><input type="checkbox" name="title" value="1" checked /> Gancho arriba</label>
+      <label class="check-inline"><input type="checkbox" name="resume" value="1" /> Saltar ya cortados</label>
+    </div>
+    <button type="submit" class="btn primary" {% if not clips %}disabled{% endif %}>
+      Cortar todos los clips
+    </button>
+  </form>
+</div>
+
+{% if not clips %}
+<div class="card muted">
+  No hay clips en <code>clips/moments.json</code>. Analiza un video y elige candidatos primero.
+</div>
+{% else %}
+<div class="grid-clips">
+  {% for c in clips %}
+  <div class="card" style="margin-bottom:0;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+      <strong>Clip #{{ "%02d"|format(c.n) }} · {{ c.start|fmt_time }} → {{ c.end|fmt_time }}</strong>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% if c.uploaded %}
+          <a href="{{ c.uploaded.url }}" target="_blank" class="badge ok">SUBIDO ↗</a>
+        {% elif c.exists %}
+          <span class="badge ok">CORTADO ({{ c.size_mb }} MB)</span>
+        {% else %}
+          <span class="badge warn">PENDIENTE</span>
+        {% endif %}
+        {% if c.vision_score is not none %}
+          <span class="badge cyan">Vision {{ c.vision_score }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if c.exists %}
+    <div class="clip-video-box">
+      <video controls preload="none" poster="{{ c.thumb_url }}" src="{{ c.media_url }}"></video>
+    </div>
+    {% else %}
+    <div class="clip-video-box" style="max-height:130px;aspect-ratio:auto;padding:24px;color:var(--muted);text-align:center;">
+      Aun sin renderizar.<br />Edita los textos si quieres y dale a <b>Cortar todos los clips</b> arriba.
+    </div>
+    {% endif %}
+
+    <form hx-post="/actions/moments/{{ c.idx }}" hx-target="#save-status-{{ c.idx }}" hx-swap="innerHTML" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="field">
+        <label>Gancho arriba del video (--title)</label>
+        <input type="text" name="hook" value="{{ c.hook }}" />
+      </div>
+      <div class="field">
+        <label>Titulo YouTube Shorts</label>
+        <input type="text" name="titulo" value="{{ c.titulo }}" />
+      </div>
+      <div class="field">
+        <label>Descripcion</label>
+        <textarea name="descripcion">{{ c.descripcion }}</textarea>
+      </div>
+      <div class="field">
+        <label>Hashtags</label>
+        <input type="text" name="hashtags" value="{{ c.hashtags }}" />
+      </div>
+      <div class="row">
+        <div class="field sm">
+          <label>Inicio (s)</label>
+          <input type="number" step="0.5" name="start" value="{{ c.start }}" />
+        </div>
+        <div class="field sm">
+          <label>Fin (s)</label>
+          <input type="number" step="0.5" name="end" value="{{ c.end }}" />
+        </div>
+        <div class="field">
+          <label>Encuadre</label>
+          <select name="framing">
+            <option value="follow" {% if c.framing == 'follow' %}selected{% endif %}>follow</option>
+            <option value="anchor" {% if c.framing == 'anchor' %}selected{% endif %}>anchor</option>
+            <option value="smart" {% if c.framing == 'smart' %}selected{% endif %}>smart</option>
+            <option value="blur" {% if c.framing == 'blur' %}selected{% endif %}>blur</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="submit" class="btn sm primary">Guardar cambios</button>
+          <span id="save-status-{{ c.idx }}"></span>
+        </div>
+        <button type="button" class="btn sm danger"
+                hx-delete="/actions/moments/{{ c.idx }}"
+                hx-target="#workspace"
+                hx-swap="innerHTML"
+                hx-confirm="Quitar el Clip #{{ '%02d'|format(c.n) }} de moments.json?">
+          Quitar
+        </button>
+      </div>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

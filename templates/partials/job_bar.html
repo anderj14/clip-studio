@@ -1,0 +1,44 @@
+<div class="job-dock {% if job.running %}running{% endif %}"
+     {% if job.running %}
+     hx-get="/partials/job?seq={{ job.completed_seq }}"
+     hx-trigger="every 1s"
+     hx-target="#job-panel"
+     hx-swap="innerHTML"
+     {% endif %}>
+  <div class="job-header">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span class="dot {{ job.status }}"></span>
+      <strong>
+        {% if job.running %}
+          Ejecutando: {{ job.name }} ({{ job.elapsed }}s)
+        {% elif job.status == 'ok' %}
+          Completado: {{ job.name }} ({{ job.elapsed }}s)
+        {% elif job.status == 'error' %}
+          Error en: {{ job.name }}
+        {% elif job.status == 'cancelled' %}
+          Cancelado: {{ job.name }}
+        {% else %}
+          Consola lista — sin tareas activas
+        {% endif %}
+      </strong>
+      {% if flash is defined and flash %}
+        <span class="badge {% if flash_ok %}ok{% else %}err{% endif %}">{{ flash }}</span>
+      {% endif %}
+    </div>
+    <div style="display:flex;gap:8px;">
+      {% if job.running %}
+      <button class="btn danger sm"
+              hx-post="/jobs/cancel"
+              hx-target="#job-panel"
+              hx-swap="innerHTML">Cancelar</button>
+      {% endif %}
+      <button class="btn sm" type="button"
+              onclick="const b=document.getElementById('job-logs-box'); if(b) b.style.display = b.style.display==='none' ? 'block' : 'none';">
+        Mostrar/Ocultar logs
+      </button>
+    </div>
+  </div>
+  {% if job.logs %}
+  <div class="job-logs" id="job-logs-box">{{ job.logs }}</div>
+  {% endif %}
+</div>

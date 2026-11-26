@@ -1,0 +1,216 @@
+<div class="card">
+  <h2>
+    <span>Ingesta de Contenido — YouTube VOD y Directos en Vivo</span>
+    <span class="badge warn">Destino: {{ profile.videos_dir }}/</span>
+  </h2>
+  <form hx-post="/actions/download" hx-target="#job-panel" hx-swap="innerHTML">
+    <div class="row" style="margin-bottom:12px;">
+      <div class="field" style="min-width:300px;">
+        <label>Enlace de YouTube (Video o Transmisión en Vivo)</label>
+        <input type="url" name="url" placeholder="https://www.youtube.com/watch?v=..." required />
+      </div>
+      <div class="field sm">
+        <label>Live (min)</label>
+        <input type="number" name="live_minutes" min="1" step="1" placeholder="Ej: 15" title="Captura N minutos en tiempo real de un directo al aire" />
+      </div>
+      <div class="field sm">
+        <label>Duración VOD</label>
+        <input type="text" name="duration" placeholder="1:00:00" />
+      </div>
+      <div class="field sm">
+        <label>Parte</label>
+        <input type="number" name="part" min="1" placeholder="1" />
+      </div>
+      <div class="field sm">
+        <label>Resolución</label>
+        <select name="max_height">
+          <option value="1080" selected>1080p</option>
+          <option value="1440">1440p</option>
+          <option value="720">720p</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between;align-items:center;">
+      <label class="check-inline">
+        <input type="checkbox" name="live_from_start" value="1" />
+        Descargar desde el inicio del directo (si cuenta con DVR)
+      </label>
+      <button type="submit" class="btn primary">Descargar / Capturar Live</button>
+    </div>
+  </form>
+  <p class="muted" style="margin:10px 0 0 0;">
+    Para directos en emisión (ej. <b>La Casa de Alofoke 3</b>), indica los minutos en <b>Live (min)</b> para grabar un bloque limpio sin recodificar listo para extraer clips.
+  </p>
+</div>
+
+<div class="card" style="border-color:rgba(245, 184, 0, 0.38);">
+  <h2>
+    <span>Monitor Continuo de Directo en Vivo (Sin guardar video crudo)</span>
+    <span class="badge warn">Bloques de 1 hora · Borrado automático</span>
+  </h2>
+  <p class="muted" style="margin-top:0;">
+    Analiza cada hora del directo al vuelo: si hubo momentos fuertes (gritos, discusiones, risas), corta solo los mejores clips en <code>{{ profile.clips_dir }}/</code> y <b>borra el video temporal de 1 hora</b>. Si la hora estuvo tranquila, la ignora y pasa a la siguiente.
+  </p>
+  <form hx-post="/actions/live-watch" hx-target="#job-panel" hx-swap="innerHTML">
+    <div class="row" style="margin-bottom:10px;">
+      <div class="field" style="min-width:260px;">
+        <label>Enlace del directo de YouTube</label>
+        <input type="url" name="url" placeholder="https://www.youtube.com/watch?v=..." required />
+      </div>
+      <div class="field md">
+        <label>Tema / Programa</label>
+        <input type="text" name="game" value="{{ profile.topic }}" placeholder="Ej: La Casa de Alofoke 3, Podcast..." />
+      </div>
+      <div class="field sm">
+        <label>Preset</label>
+        <select name="preset">
+          <option value="reality" {% if profile.preset == 'reality' %}selected{% endif %}>Reality</option>
+          <option value="podcast" {% if profile.preset == 'podcast' %}selected{% endif %}>Podcast</option>
+          <option value="gaming" {% if profile.preset == 'gaming' %}selected{% endif %}>Gaming</option>
+        </select>
+      </div>
+      <div class="field md">
+        <label>Modo de escaneo</label>
+        <select name="source_mode">
+          <option value="dvr" selected>Desde el inicio (DVR rápido · ~2m/hora)</option>
+          <option value="realtime">En tiempo real (si no tiene DVR)</option>
+        </select>
+      </div>
+      <div class="field sm">
+        <label>Desde (-h:m:s)</label>
+        <input type="text" name="ago_start" placeholder="-2:02:23" title="Hora negativa tal como sale en YouTube Live (ej: -2:02:23)" />
+      </div>
+      <div class="field sm">
+        <label>Hasta (-h:m:s)</label>
+        <input type="text" name="ago_end" placeholder="-1:00:00" title="Hasta que hora negativa llegar (ej: -1:00:00 o 0:00)" />
+      </div>
+      <div class="field sm">
+        <label>Bloque (min)</label>
+        <input type="number" name="block_min" value="60" min="5" max="180" step="5" />
+      </div>
+      <div class="field sm">
+        <label>Máx. clips/h</label>
+        <input type="number" name="max_clips" value="3" min="1" max="10" />
+      </div>
+      <div class="field sm">
+        <label>Bloques (0=∞)</label>
+        <input type="number" name="max_blocks" value="0" min="0" max="24" title="0 = hasta el borde del directo / cancelar" />
+      </div>
+      <div class="field sm">
+        <label>Score mín.</label>
+        <input type="number" name="min_score" value="2.6" step="0.2" min="1.0" max="8.0" />
+      </div>
+      <div class="field sm">
+        <label>Whisper mín.</label>
+        <input type="number" name="min_whisper" value="1.5" step="0.5" min="0" max="8.0" />
+      </div>
+      <div class="field md">
+        <label>Encuadre</label>
+        <select name="framing">
+          <option value="follow" selected>follow (YOLO persona)</option>
+          <option value="blur">blur (mesa / varios)</option>
+          <option value="anchor">anchor (centro fijo)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:4px;">
+      <div class="field" style="min-width:320px;">
+        <label>Hashtags para estos clips (opcional · sobrescribe los por defecto)</label>
+        <input type="text" name="hashtags" value="{{ profile.default_hashtags or '' }}" placeholder="#lacasadealofoke🇩🇴 #Reels #lacasadealofoke #alofoke ..." />
+      </div>
+      <button type="submit" class="btn primary">Iniciar Escaneo de Directo</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>
+    <span>Biblioteca de Videos Fuente</span>
+    <span class="badge">{{ videos|length }} archivo(s)</span>
+  </h2>
+
+  {% if not videos %}
+    <p class="muted">No hay videos registrados en <code>{{ profile.videos_dir }}/</code>. Descarga un video o captura un tramo en vivo arriba.</p>
+  {% else %}
+    <div class="grid-2">
+      {% for v in videos %}
+      <div class="card-sub">
+        <div class="vid-card-top">
+          <img src="{{ v.thumb_url }}" alt="{{ v.name }}" class="vid-thumb" loading="lazy" />
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;font-size:14px;word-break:break-word;margin-bottom:6px;">{{ v.name }}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <span class="badge cyan">{{ v.duration|fmt_time }}</span>
+              <span class="badge">{{ v.size_mb }} MB</span>
+              <span class="badge warn">Próx. #{{ "%02d"|format(v.next_n) }}</span>
+            </div>
+            <div class="muted" style="font-size:12px;">
+              Avance: <b>{{ v.last_end|fmt_time }}</b> de {{ v.duration|fmt_time }} ({{ v.pct }}%)
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" style="width: {{ v.pct }}%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <form hx-post="/actions/analyze" hx-target="#job-panel" hx-swap="innerHTML">
+          <input type="hidden" name="video" value="{{ v.rel_path }}" />
+          <div class="row" style="margin-bottom:10px;">
+            <div class="field sm">
+              <label>Clips</label>
+              <input type="number" name="top" value="5" min="1" max="30" />
+            </div>
+            <div class="field sm">
+              <label>Ventana (m)</label>
+              <input type="number" name="window" value="15" min="0" step="5" title="0 = todo el resto" />
+            </div>
+            <div class="field sm">
+              <label>Pre (s)</label>
+              <input type="number" name="pre" value="{{ profile.pre }}" min="2" max="40" />
+            </div>
+            <div class="field sm">
+              <label>Post (s)</label>
+              <input type="number" name="post" value="{{ profile.post }}" min="2" max="45" />
+            </div>
+            <div class="field md">
+              <label>Tema / Programa</label>
+              <input type="text" name="game" value="{{ profile.topic }}" />
+            </div>
+            <div class="field sm">
+              <label>Preset</label>
+              <select name="preset">
+                <option value="gaming" {% if profile.preset == 'gaming' %}selected{% endif %}>Gaming</option>
+                <option value="reality" {% if profile.preset == 'reality' %}selected{% endif %}>Reality</option>
+                <option value="podcast" {% if profile.preset == 'podcast' %}selected{% endif %}>Podcast</option>
+              </select>
+            </div>
+            <div class="field sm">
+              <label>Idioma</label>
+              <select name="lang">
+                <option value="en" {% if profile.lang == 'en' %}selected{% endif %}>EN</option>
+                <option value="es" {% if profile.lang == 'es' %}selected{% endif %}>ES</option>
+              </select>
+            </div>
+            <div class="field sm">
+              <label>Desde</label>
+              <input type="text" name="after" placeholder="auto" />
+            </div>
+          </div>
+
+          <div class="row">
+            <button type="submit" name="mode" value="continue" class="btn primary">
+              Seguir (+ventana) → Candidatos
+            </button>
+            <button type="submit" name="mode" value="fast" class="btn">
+              Modo Rápido
+            </button>
+            <button type="submit" name="mode" value="fresh" class="btn sm">
+              Desde 0
+            </button>
+          </div>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
