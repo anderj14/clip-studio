@@ -11,6 +11,19 @@ Zero monthly subscriptions. Zero cloud uploads. Zero paid AI API keys required.
 
 ---
 
+## Screenshots
+
+### Multi-Channel Auto-Pilot & Collision-Free Publishing
+![Clip Studio Auto-Pilot & Publishing](docs/screenshots/autopilot-publishing.png)
+
+### Vertical 9:16 Clips Editor (YOLOv8 Tracking + Karaoke Subtitles + Top Hooks)
+![Clip Studio Vertical Clips Editor](docs/screenshots/clips-editor.png)
+
+### Live Stream Monitor (12h DVR / Realtime, 0 GB Raw Retained) & Video Library
+![Clip Studio Live Monitor & Library](docs/screenshots/library-live-monitor.png)
+
+---
+
 ## Why Clip Studio?
 
 | Feature | Cloud Clip SaaS (OpusClip, Vizard, etc.) | Clip Studio (Local & Open-Source) |
