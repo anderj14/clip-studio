@@ -8,6 +8,7 @@ Zero monthly subscriptions. Zero cloud uploads. Zero paid AI API keys required.
 ![FastAPI](https://img.shields.io/badge/UI-FastAPI%20%2B%20HTMX-009688?logo=fastapi&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-F5B800)
 ![Local First](https://img.shields.io/badge/100%25-Local%20First-22C55E)
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20this%20project-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/anndev)
 
 ---
 
@@ -148,6 +149,14 @@ clip-studio/
 
 - All credentials (`client_secret*.json`, `*token*.json`, `instagram_config*.json`, `tiktok_config*.json`), user profiles (`profiles.json`), media (`videos*/`, `clips*/`), and model weights (`*.pt`) are strictly excluded via `.gitignore`.
 - Everything runs locally on `127.0.0.1` by default — never expose the local web server directly to the public internet without authentication.
+
+---
+
+## Support the Project
+
+Clip Studio is 100% free and MIT open-source. If it saved you $30+/month on cloud clipping subscriptions or helped grow your channels, consider supporting ongoing development:
+
+[![Buy Me a Coffee on Ko-fi](https://img.shields.io/badge/Support%20Clip%20Studio%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/anndev)
 
 ---
 
